@@ -55,6 +55,14 @@
   .nav-btn:hover, .nav-btn.active { background: var(--bg3); color: var(--text); }
   .nav-btn.active { color: var(--green); }
   .nav-right { display: flex; align-items: center; gap: 12px; }
+  .user-menu-wrap { position: relative; }
+  .user-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 210px; background: var(--card, #111827); border: 1px solid var(--border, rgba(255,255,255,0.1)); border-radius: 12px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); z-index: 10000; display: none; }
+  .user-menu.open { display: block; }
+  .user-menu .um-name { font-weight: 700; font-size: 14px; }
+  .user-menu .um-roll { font-size: 12px; color: var(--text2, #9ca3af); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .user-menu .um-sep { height: 1px; background: var(--border, rgba(255,255,255,0.1)); margin: 12px 0; }
+  .user-menu .um-logout { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--red, #ff4d6d); background: rgba(255,77,109,0.12); color: var(--red, #ff4d6d); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .user-menu .um-logout:hover { background: var(--red, #ff4d6d); color: #fff; }
   .balance-chip { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
   .balance-chip span { color: var(--text2); font-size: 11px; }
   .balance-amt { color: var(--green); font-weight: 700; font-family: 'JetBrains Mono', monospace; }
@@ -425,7 +433,15 @@
   <div class="nav-right">
     <div id="marketStatusChip" style="padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;margin-right:4px"></div>
     <div class="balance-chip"><span>Available </span><span class="balance-amt" id="navBalance">₹0</span></div>
-    <div class="user-chip" id="userChip" onclick="logout()">👤 Logout</div>
+    <div class="user-menu-wrap">
+      <div class="user-chip" id="userChip" onclick="toggleUserMenu(event)">👤 Account ▾</div>
+      <div class="user-menu" id="userMenu">
+        <div class="um-name" id="umName"></div>
+        <div class="um-roll" id="umRoll"></div>
+        <div class="um-sep"></div>
+        <button class="um-logout" onclick="confirmLogout()">⏻ Logout</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1415,7 +1431,25 @@ async function login() {
   }
 }
 
+function toggleUserMenu(e) {
+  if (e) e.stopPropagation();
+  document.getElementById('userMenu').classList.toggle('open');
+}
+document.addEventListener('click', (e) => {
+  const m = document.getElementById('userMenu');
+  if (m && m.classList.contains('open') && !e.target.closest('.user-menu-wrap')) m.classList.remove('open');
+});
+
+async function confirmLogout() {
+  document.getElementById('userMenu').classList.remove('open');
+  if (!confirm('Log out of StockWave? Your portfolio will be saved.')) return;
+  try { await saveUserToBackend(); } catch (e) {}
+  logout();
+  location.reload(); // fresh start so the next student begins cleanly
+}
+
 function logout() {
+  document.getElementById('userMenu')?.classList.remove('open');
   currentUser = null;
   authToken = null;
   sessionStorage.removeItem('sw_session');
@@ -1437,7 +1471,9 @@ function startApp() {
   document.getElementById('mainApp').style.display = 'block';
   document.getElementById('navbar').style.display = 'flex';
   const u = getUserData(currentUser);
-  document.getElementById('userChip').textContent = `👤 ${u.name.split(' ')[0]}`;
+  document.getElementById('userChip').textContent = `👤 ${u.name.split(' ')[0]} ▾`;
+  document.getElementById('umName').textContent = u.name;
+  document.getElementById('umRoll').textContent = 'Roll No: ' + currentUser;
   showPage('home');
   updateDashboard();
   renderMarketTable();
